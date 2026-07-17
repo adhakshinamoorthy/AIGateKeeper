@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="backend/AIGateKeeper.Api/AIGateKeeper.Api.csproj" />
+  <Project Path="backend/AIGateKeeper.Api.Tests/AIGateKeeper.Api.Tests.csproj" />
+</Solution>

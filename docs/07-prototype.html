@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Chatbot — UI Prototype</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #14151F;
+    --surface: #1B1D2A;
+    --surface-2: #232537;
+    --border: #2E3145;
+    --amber: #F2A65A;
+    --amber-dim: #F2A65A33;
+    --teal: #5FD9C0;
+    --text: #EDEBE3;
+    --text-muted: #8B8D9C;
+    --danger: #E8697A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Inter',sans-serif;
+    height:100vh; overflow:hidden;
+  }
+  .app{
+    display:grid;
+    grid-template-columns: 1fr 340px;
+    height:100vh;
+  }
+  /* ---------- HEADER ---------- */
+  .topbar{
+    grid-column: 1 / -1;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 24px; border-bottom:1px solid var(--border);
+  }
+  .brand{
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:18px;
+    letter-spacing:0.02em; display:flex; align-items:center; gap:10px;
+  }
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--teal); box-shadow:0 0 10px var(--teal);}
+  .brand small{color:var(--text-muted); font-weight:400; font-size:12px; font-family:'JetBrains Mono',monospace;}
+
+  /* ---------- CHAT COLUMN ---------- */
+  .chat-col{ display:flex; flex-direction:column; border-right:1px solid var(--border); min-height:0; }
+  .messages{ flex:1; overflow-y:auto; padding:28px 32px; display:flex; flex-direction:column; gap:18px; }
+  .msg{ max-width:68%; padding:12px 16px; border-radius:14px; font-size:14.5px; line-height:1.5; }
+  .msg.user{ align-self:flex-end; background:var(--surface-2); border:1px solid var(--border); border-bottom-right-radius:3px; }
+  .msg.ai{ align-self:flex-start; background:transparent; border:1px solid var(--border); border-bottom-left-radius:3px; }
+  .msg.ai .label, .msg.user .label{ display:block; font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--text-muted); margin-bottom:4px; letter-spacing:0.04em; text-transform:uppercase; }
+
+  .composer{ border-top:1px solid var(--border); padding:18px 24px; }
+  .composer-row{ display:flex; gap:10px; }
+  .composer input{
+    flex:1; background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:13px 16px; color:var(--text); font-size:14px; font-family:'Inter',sans-serif; outline:none;
+  }
+  .composer input:focus{ border-color:var(--teal); }
+  .composer button{
+    background:var(--teal); color:#0C1512; border:none; border-radius:10px; padding:0 20px;
+    font-weight:600; font-size:14px; cursor:pointer; font-family:'Inter',sans-serif;
+  }
+  .composer-note{ margin-top:8px; font-size:11.5px; color:var(--text-muted); font-family:'JetBrains Mono',monospace; }
+
+  /* limit-reached state */
+  .composer.limited input{ background:#1B1416; border-color:var(--danger); color:var(--text-muted); }
+  .composer.limited button{ background:var(--surface-2); color:var(--text-muted); cursor:not-allowed; }
+  .composer.limited .composer-note{ color:var(--danger); }
+
+  /* ---------- SIDEBAR / RESERVOIR ---------- */
+  .sidebar{ padding:26px 22px; display:flex; flex-direction:column; gap:22px; overflow-y:auto; }
+  .sidebar h2{ font-family:'Space Grotesk',sans-serif; font-size:13px; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted); margin:0; font-weight:500;}
+
+  .reservoir-wrap{ display:flex; gap:18px; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; }
+  .reservoir{
+    width:44px; height:120px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border);
+    position:relative; overflow:hidden; flex-shrink:0;
+  }
+  .reservoir-fill{
+    position:absolute; bottom:0; left:0; right:0; height:53%;
+    background:linear-gradient(180deg, var(--amber) 0%, #D9873A 100%);
+    transition:height 0.6s ease;
+  }
+  .reservoir-fill::before{
+    content:""; position:absolute; top:-3px; left:0; right:0; height:3px;
+    background:var(--amber); filter:blur(2px); opacity:0.8;
+  }
+  .reservoir-ticks{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:6px 0; }
+  .reservoir-ticks span{ display:block; height:1px; background:var(--border); }
+
+  .reservoir-stats .big{ font-family:'JetBrains Mono',monospace; font-size:28px; font-weight:600; line-height:1; }
+  .reservoir-stats .big span{ color:var(--text-muted); font-size:16px; font-weight:400; }
+  .reservoir-stats .sub{ margin-top:6px; font-size:12.5px; color:var(--text-muted); }
+  .reservoir-stats .pct{ color:var(--amber); font-weight:600; }
+
+  .reset-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px;
+  }
+  .reset-row .lbl{ font-size:12px; color:var(--text-muted); }
+  .reset-row .val{ font-family:'JetBrains Mono',monospace; font-size:16px; color:var(--teal); font-weight:600; }
+
+  .ip-panel{ background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .ip-panel summary{
+    cursor:pointer; padding:14px 16px; font-size:12.5px; color:var(--text-muted);
+    display:flex; justify-content:space-between; align-items:center; list-style:none;
+  }
+  .ip-panel summary::-webkit-details-marker{ display:none; }
+  .ip-panel summary .chev{ transition:transform 0.2s ease; color:var(--text-muted); }
+  .ip-panel[open] summary .chev{ transform:rotate(90deg); }
+  .ip-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 16px; border-top:1px solid var(--border); font-size:12.5px;
+  }
+  .ip-row .ip{ font-family:'JetBrains Mono',monospace; color:var(--text-muted); }
+  .ip-row .bar-wrap{ flex:1; margin:0 12px; height:5px; background:var(--surface-2); border-radius:3px; overflow:hidden; }
+  .ip-row .bar{ height:100%; background:var(--teal); border-radius:3px; }
+  .ip-row .hits{ font-family:'JetBrains Mono',monospace; color:var(--text); font-weight:600; width:18px; text-align:right; }
+
+  .note{ font-size:11px; color:var(--text-muted); line-height:1.5; padding:0 2px; }
+  .note b{ color:var(--text); }
+
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--border); border-radius:4px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>AI Chatbot <small>· via GitHub Models</small></div>
+    <div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-muted);">no sign-in required</div>
+  </div>
+
+  <div class="chat-col">
+    <div class="messages" id="messages">
+      <div class="msg ai"><span class="label">Assistant</span>Hey! Ask me anything — this instance is shared by everyone currently on the page, so you'll see the usage meter on the right move as others chat too.</div>
+      <div class="msg user"><span class="label">You</span>What's the difference between a fixed window and a sliding window rate limiter?</div>
+      <div class="msg ai"><span class="label">Assistant</span>A fixed window resets its count at fixed clock boundaries (e.g., every 60s), which is simple and predictable but can allow bursts right at the edge of two windows. A sliding window smooths that out but is harder to reason about...</div>
+    </div>
+
+    <div class="composer" id="composer">
+      <div class="composer-row">
+        <input id="chatInput" type="text" placeholder="Type your message..." />
+        <button id="sendBtn">Send</button>
+      </div>
+      <div class="composer-note" id="composerNote">8 of 15 shared requests used this minute</div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div>
+      <h2 style="margin-bottom:12px;">Shared Usage</h2>
+      <div class="reservoir-wrap">
+        <div class="reservoir">
+          <div class="reservoir-fill" id="fill"></div>
+          <div class="reservoir-ticks"><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="reservoir-stats">
+          <div class="big" id="countLabel">8<span>/15</span></div>
+          <div class="sub">requests used · <span class="pct" id="pctLabel">53%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="reset-row">
+      <span class="lbl">Resets in</span>
+      <span class="val" id="countdown">00:23</span>
+    </div>
+
+    <details class="ip-panel" open>
+      <summary>Usage by IP (this window) <span class="chev">▸</span></summary>
+      <div class="ip-row"><span class="ip">203.0.113.xxx</span><div class="bar-wrap"><div class="bar" style="width:62%"></div></div><span class="hits">5</span></div>
+      <div class="ip-row"><span class="ip">198.51.100.xxx</span><div class="bar-wrap"><div class="bar" style="width:37%"></div></div><span class="hits">3</span></div>
+    </details>
+
+    <p class="note">This is a <b>global</b> limit shared by every visitor — not per person. The breakdown above shows who's contributing to the shared count so it's clear when it's busy, not broken.</p>
+  </div>
+</div>
+
+<script>
+  // Static prototype only — values below are hardcoded sample data,
+  // with light animation to demonstrate the intended behavior.
+  // No real backend, rate limiter, or LLM call is connected here.
+
+  let seconds = 23;
+  const countdownEl = document.getElementById('countdown');
+  setInterval(() => {
+    seconds = seconds > 0 ? seconds - 1 : 59;
+    const m = String(Math.floor(seconds/60)).padStart(2,'0');
+    const s = String(seconds%60).padStart(2,'0');
+    countdownEl.textContent = `${m}:${s}`;
+  }, 1000);
+
+  document.getElementById('sendBtn').addEventListener('click', () => {
+    const input = document.getElementById('chatInput');
+    if(!input.value.trim()) return;
+    const messages = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'msg user';
+    div.innerHTML = '<span class="label">You</span>' + input.value;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+    input.value = '';
+
+    // demo only: simulate the shared counter ticking up
+    const countLabel = document.getElementById('countLabel');
+    let current = parseInt(countLabel.textContent);
+    if(current < 15){
+      current++;
+      countLabel.innerHTML = current + '<span>/15</span>';
+      const pct = Math.round(current/15*100);
+      document.getElementById('pctLabel').textContent = pct + '%';
+      document.getElementById('fill').style.height = pct + '%';
+      document.getElementById('composerNote').textContent = current + ' of 15 shared requests used this minute';
+    }
+    if(current >= 15){
+      const composer = document.getElementById('composer');
+      composer.classList.add('limited');
+      document.getElementById('composerNote').textContent = 'Limit reached — resets in ' + countdownEl.textContent;
+    }
+  });
+</script>
+
+</body>
+</html>
